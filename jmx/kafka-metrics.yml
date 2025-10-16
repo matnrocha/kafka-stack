@@ -1,0 +1,204 @@
+---
+startDelaySeconds: 0
+ssl: false
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+
+rules:
+  # ===== JVM MEMORY METRICS =====
+  # Captura jvm_memory_bytes_used - Heap Memory
+  - pattern: 'java.lang<type=Memory><HeapMemoryUsage>used'
+    name: jvm_memory_bytes_used
+    type: GAUGE
+    labels:
+      area: "heap"
+
+  - pattern: 'java.lang<type=Memory><HeapMemoryUsage>(.+)'
+    name: jvm_memory_bytes_$1
+    type: GAUGE
+    labels:
+      area: "heap"
+    
+  # Captura jvm_memory_bytes_used - Non-Heap Memory
+  - pattern: 'java.lang<type=Memory><NonHeapMemoryUsage>used'
+    name: jvm_memory_bytes_used
+    type: GAUGE
+    labels:
+      area: "nonheap"
+
+  - pattern: 'java.lang<type=Memory><NonHeapMemoryUsage>(.+)'
+    name: jvm_memory_bytes_$1
+    type: GAUGE
+    labels:
+      area: "nonheap"
+
+  # Memory pools específicas (Eden, Survivor, Old Gen, etc.) - Com usado específico
+  - pattern: 'java.lang<type=MemoryPool, name=(.+)><Usage>used'
+    name: jvm_memory_bytes_used
+    type: GAUGE
+    labels:
+      pool: "$1"
+      area: "$1"
+
+  - pattern: 'java.lang<type=MemoryPool, name=(.+)><Usage>(.+)'
+    name: jvm_memory_pool_bytes_$2
+    type: GAUGE
+    labels:
+      pool: "$1"
+      area: "$1"
+
+  # ===== JVM GC METRICS =====
+  # Captura as métricas de GC corretamente
+  - pattern: 'java.lang<type=GarbageCollector, name=(.+)><CollectionTime>'
+    name: jvm_gc_collection_seconds_sum
+    type: COUNTER
+    labels:
+      gc: "$1"
+    valueFactor: 0.001
+
+  - pattern: 'java.lang<type=GarbageCollector, name=(.+)><CollectionCount>'
+    name: jvm_gc_collection_seconds_count
+    type: COUNTER
+    labels:
+      gc: "$1"
+
+  # ===== KAFKA BROKER TOPIC METRICS =====
+  # MessagesIn - Total de mensagens recebidas por tópico
+  - pattern: 'kafka.server<type=BrokerTopicMetrics, name=MessagesInPerSec, topic=(.+)><>Count'
+    name: kafka_server_brokertopicmetrics_messagesin_total
+    type: COUNTER
+    labels:
+      topic: "$1"
+
+  # MessagesIn - Agregado (todos os tópicos)
+  - pattern: 'kafka.server<type=BrokerTopicMetrics, name=MessagesInPerSec><>Count'
+    name: kafka_server_brokertopicmetrics_messagesin_total
+    type: COUNTER
+
+  # BytesIn - Total de bytes recebidos por tópico
+  - pattern: 'kafka.server<type=BrokerTopicMetrics, name=BytesInPerSec, topic=(.+)><>Count'
+    name: kafka_server_brokertopicmetrics_bytesin_total
+    type: COUNTER
+    labels:
+      topic: "$1"
+
+  # BytesIn - Agregado (todos os tópicos)
+  - pattern: 'kafka.server<type=BrokerTopicMetrics, name=BytesInPerSec><>Count'
+    name: kafka_server_brokertopicmetrics_bytesin_total
+    type: COUNTER
+
+  # BytesOut - Total de bytes enviados por tópico
+  - pattern: 'kafka.server<type=BrokerTopicMetrics, name=BytesOutPerSec, topic=(.+)><>Count'
+    name: kafka_server_brokertopicmetrics_bytesout_total
+    type: COUNTER
+    labels:
+      topic: "$1"
+
+  # BytesOut - Agregado (todos os tópicos)
+  - pattern: 'kafka.server<type=BrokerTopicMetrics, name=BytesOutPerSec><>Count'
+    name: kafka_server_brokertopicmetrics_bytesout_total
+    type: COUNTER
+
+  # KAFKA SERVER METRICS
+  - pattern: 'kafka.server<type=(.+), name=(.+), topic=(.+), partition=(.+)><>Value'
+    name: kafka_server_$1_$2
+    type: GAUGE
+    labels:
+      type: "$1"
+      name: "$2"
+      topic: "$3"
+      partition: "$4"
+
+  - pattern: 'kafka.server<type=(.+), name=(.+), topic=(.+)><>Value'
+    name: kafka_server_$1_$2
+    type: GAUGE
+    labels:
+      type: "$1"
+      name: "$2"
+      topic: "$3"
+
+  - pattern: 'kafka.server<type=(.+), name=(.+)><>Value'
+    name: kafka_server_$1_$2
+    type: GAUGE
+    labels:
+      type: "$1"
+      name: "$2"
+
+  # KAFKA NETWORK METRICS
+  - pattern: 'kafka.network<type=(.+), name=(.+), request=(.+)><>Value'
+    name: kafka_network_$1_$2
+    type: GAUGE
+    labels:
+      type: "$1"
+      name: "$2"
+      request: "$3"
+
+  - pattern: 'kafka.network<type=(.+), name=(.+)><>Value'
+    name: kafka_network_$1_$2
+    type: GAUGE
+    labels:
+      type: "$1"
+      name: "$2"
+
+  # KAFKA CONTROLLER METRICS
+  - pattern: 'kafka.controller<type=(.+), name=(.+)><>Value'
+    name: kafka_controller_$1_$2
+    type: GAUGE
+    labels:
+      type: "$1"
+      name: "$2"
+
+  # KAFKA LOG METRICS
+  - pattern: 'kafka.log<type=(.+), name=(.+), topic=(.+), partition=(.+)><>Value'
+    name: kafka_log_$1_$2
+    type: GAUGE
+    labels:
+      type: "$1"
+      name: "$2"
+      topic: "$3"
+      partition: "$4"
+
+  - pattern: 'kafka.log<type=(.+), name=(.+)><>Value'
+    name: kafka_log_$1_$2
+    type: GAUGE
+    labels:
+      type: "$1"
+      name: "$2"
+
+  # JVM METRICS
+  # Thread metrics
+  - pattern: 'java.lang<type=Threading><(.+)>'
+    name: jvm_threads_$1
+    type: GAUGE
+
+  # Class loading metrics
+  - pattern: 'java.lang<type=ClassLoading><(.+)>'
+    name: jvm_classes_$1
+    type: GAUGE
+
+  # Runtime metrics
+  - pattern: 'java.lang<type=Runtime><(.+)>'
+    name: jvm_runtime_$1
+    type: GAUGE
+
+  # Compilation metrics
+  - pattern: 'java.lang<type=Compilation><(.+)>'
+    name: jvm_compilation_$1
+    type: GAUGE
+
+  # PROCESS METRICS
+  # Process CPU metrics
+  - pattern: 'java.lang<type=OperatingSystem><ProcessCpuTime>'
+    name: process_cpu_seconds_total
+    type: COUNTER
+    valueFactor: 1.0E-9
+
+  - pattern: 'java.lang<type=OperatingSystem><(.+)>'
+    name: jvm_os_$1
+    type: GAUGE
+
+  # FALLBACK
+  # Captura qualquer métrica que não foi capturada pelos padrões acima
+  - pattern: ".*"
+    name: jmx_$0
+    type: GAUGE

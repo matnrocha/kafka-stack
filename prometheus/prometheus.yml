@@ -1,0 +1,80 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "alert.rules.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+scrape_configs:
+  # Generic Cluster nodes
+  - job_name: 'kafka'
+    static_configs:
+      - targets: 
+          - 'broker-1:7071'
+          - 'broker-2:7071' 
+          - 'broker-3:7071'
+
+          - 'controller-1:7071'
+          - 'controller-2:7071'
+          - 'controller-3:7071'
+    scrape_interval: 15s
+    metrics_path: /metrics
+
+  # Controllers (usando nomes dos containers)
+  - job_name: 'kafka-controllers'
+    static_configs:
+      - targets:
+          - 'controller-1:7071'
+          - 'controller-2:7071'
+          - 'controller-3:7071'
+    scrape_interval: 15s
+    metrics_path: /metrics
+
+  # Brokers (usando nomes dos containers)
+  - job_name: 'kafka-brokers'
+    static_configs:
+      - targets: 
+          - 'broker-1:7071'
+          - 'broker-2:7071' 
+          - 'broker-3:7071'
+    scrape_interval: 15s
+    metrics_path: /metrics
+
+  # Schema Registry
+  - job_name: 'schema-registry'
+    static_configs:
+      - targets: ['kafka-schema-registry:7077']
+    scrape_interval: 15s
+    metrics_path: /metrics
+
+  # Kafka Connect
+  - job_name: 'kafka-connect'
+    static_configs:
+      - targets: ['kafka-connect-distributed:7078']
+    scrape_interval: 15s
+    metrics_path: /metrics
+
+  # KMinion
+  - job_name: 'kminion'
+    static_configs:
+      - targets: ['kminion:8080']
+    scrape_interval: 30s
+    scrape_timeout: 15s
+    metrics_path: '/metrics'
+
+  # Prometheus
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'node_exporter'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['node_exporter:9100']
+
+  

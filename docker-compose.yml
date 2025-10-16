@@ -1,0 +1,386 @@
+
+services:
+  ### ---- CONTROLLERS ---- ###
+  controller-1:
+    image: apache/kafka:latest
+    container_name: controller-1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@controller-1:9093,2@controller-2:9093,3@controller-3:9093
+      KAFKA_LISTENERS: CONTROLLER://:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:SASL_PLAINTEXT,PLAINTEXT:PLAINTEXT,SASL_PLAINTEXT:SASL_PLAINTEXT,PLAINTEXT_HOST:SASL_PLAINTEXT
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+      KAFKA_SASL_MECHANISM_CONTROLLER_PROTOCOL: PLAIN
+      # ACL Configuration
+      KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: false
+      KAFKA_SUPER_USERS: User:admin;User:broker
+      KAFKA_OPTS: >
+        -Djava.security.auth.login.config=/etc/kafka/jaas/controller_jaas.conf
+        -javaagent:/opt/jmx/jmx_prometheus_javaagent.jar=7071:/opt/jmx/kafka-metrics.yml
+    volumes:
+      - ./jaas/controller_jaas.conf:/etc/kafka/jaas/controller_jaas.conf:ro
+      - ./jmx/jmx_prometheus_javaagent-1.3.0.jar:/opt/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./jmx/kafka-metrics.yml:/opt/jmx/kafka-metrics.yml:ro
+    ports:
+      - "9093:9093"
+      - "7074:7071"
+
+  controller-2:
+    image: apache/kafka:latest
+    container_name: controller-2
+    environment:
+      KAFKA_NODE_ID: 2
+      KAFKA_PROCESS_ROLES: controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@controller-1:9093,2@controller-2:9093,3@controller-3:9093
+      KAFKA_LISTENERS: CONTROLLER://:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:SASL_PLAINTEXT,PLAINTEXT:PLAINTEXT,SASL_PLAINTEXT:SASL_PLAINTEXT,PLAINTEXT_HOST:SASL_PLAINTEXT
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+      KAFKA_SASL_MECHANISM_CONTROLLER_PROTOCOL: PLAIN
+      # ACL Configuration
+      KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: false
+      KAFKA_SUPER_USERS: User:admin;User:broker
+      KAFKA_OPTS: >
+        -Djava.security.auth.login.config=/etc/kafka/jaas/controller_jaas.conf
+        -javaagent:/opt/jmx/jmx_prometheus_javaagent.jar=7071:/opt/jmx/kafka-metrics.yml
+    volumes:
+      - ./jaas/controller_jaas.conf:/etc/kafka/jaas/controller_jaas.conf:ro
+      - ./jmx/jmx_prometheus_javaagent-1.3.0.jar:/opt/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./jmx/kafka-metrics.yml:/opt/jmx/kafka-metrics.yml:ro
+    ports:
+      - "9094:9093"
+      - "7075:7071"
+
+  controller-3:
+    image: apache/kafka:latest
+    container_name: controller-3
+    environment:
+      KAFKA_NODE_ID: 3
+      KAFKA_PROCESS_ROLES: controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@controller-1:9093,2@controller-2:9093,3@controller-3:9093
+      KAFKA_LISTENERS: CONTROLLER://:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:SASL_PLAINTEXT,PLAINTEXT:PLAINTEXT,SASL_PLAINTEXT:SASL_PLAINTEXT,PLAINTEXT_HOST:SASL_PLAINTEXT
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+      KAFKA_SASL_MECHANISM_CONTROLLER_PROTOCOL: PLAIN
+      # ACL Configuration
+      KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: false
+      KAFKA_SUPER_USERS: User:admin;User:broker
+      KAFKA_OPTS: >
+        -Djava.security.auth.login.config=/etc/kafka/jaas/controller_jaas.conf
+        -javaagent:/opt/jmx/jmx_prometheus_javaagent.jar=7071:/opt/jmx/kafka-metrics.yml
+    volumes:
+      - ./jaas/controller_jaas.conf:/etc/kafka/jaas/controller_jaas.conf:ro
+      - ./jmx/jmx_prometheus_javaagent-1.3.0.jar:/opt/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./jmx/kafka-metrics.yml:/opt/jmx/kafka-metrics.yml:ro
+    ports:
+      - "9095:9093"
+      - "7076:7071"
+
+  ### ---- BROKERS ---- ###
+  broker-1:
+    image: apache/kafka:latest
+    container_name: broker-1
+    depends_on:
+      - controller-1
+      - controller-2
+      - controller-3
+    environment:
+      KAFKA_NODE_ID: 4
+      KAFKA_PROCESS_ROLES: broker
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@controller-1:9093,2@controller-2:9093,3@controller-3:9093
+      KAFKA_LISTENERS: SASL_PLAINTEXT://:10092,PLAINTEXT_HOST://:19092
+      KAFKA_ADVERTISED_LISTENERS: SASL_PLAINTEXT://broker-1:10092,PLAINTEXT_HOST://localhost:19092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:SASL_PLAINTEXT,PLAINTEXT:PLAINTEXT,SASL_PLAINTEXT:SASL_PLAINTEXT,PLAINTEXT_HOST:SASL_PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: SASL_PLAINTEXT
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+      KAFKA_SASL_MECHANISM_CONTROLLER_PROTOCOL: PLAIN
+      # ACL Configuration
+      KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: false
+      KAFKA_SUPER_USERS: User:admin;User:broker
+      KAFKA_OPTS: >
+        -Djava.security.auth.login.config=/etc/kafka/jaas/broker_jaas.conf
+        -javaagent:/opt/jmx/jmx_prometheus_javaagent.jar=7071:/opt/jmx/kafka-metrics.yml
+    volumes:
+      - ./jaas/broker_jaas.conf:/etc/kafka/jaas/broker_jaas.conf:ro
+      - ./client.properties:/etc/kafka/docker/client.properties:ro
+      - ./producer.properties:/etc/kafka/docker/producer.properties:ro
+      - ./consumer.properties:/etc/kafka/docker/consumer.properties:ro
+      - ./jmx/jmx_prometheus_javaagent-1.3.0.jar:/opt/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./jmx/kafka-metrics.yml:/opt/jmx/kafka-metrics.yml:ro
+    ports:
+      - "10092:10092"
+      - "19092:19092"
+      - "7071:7071"
+
+  broker-2:
+    image: apache/kafka:latest
+    container_name: broker-2
+    depends_on:
+      - controller-1
+      - controller-2
+      - controller-3
+    environment:
+      KAFKA_NODE_ID: 5
+      KAFKA_PROCESS_ROLES: broker
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@controller-1:9093,2@controller-2:9093,3@controller-3:9093
+      KAFKA_LISTENERS: SASL_PLAINTEXT://:10092,PLAINTEXT_HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: SASL_PLAINTEXT://broker-2:10092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:SASL_PLAINTEXT,PLAINTEXT:PLAINTEXT,SASL_PLAINTEXT:SASL_PLAINTEXT,PLAINTEXT_HOST:SASL_PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: SASL_PLAINTEXT
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+      KAFKA_SASL_MECHANISM_CONTROLLER_PROTOCOL: PLAIN
+      # ACL Configuration
+      KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: false
+      KAFKA_SUPER_USERS: User:admin;User:broker
+      KAFKA_OPTS: >
+        -Djava.security.auth.login.config=/etc/kafka/jaas/broker_jaas.conf
+        -javaagent:/opt/jmx/jmx_prometheus_javaagent.jar=7071:/opt/jmx/kafka-metrics.yml
+    volumes:
+      - ./jaas/broker_jaas.conf:/etc/kafka/jaas/broker_jaas.conf:ro
+      - ./client.properties:/etc/kafka/docker/client.properties
+      - ./jmx/jmx_prometheus_javaagent-1.3.0.jar:/opt/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./jmx/kafka-metrics.yml:/opt/jmx/kafka-metrics.yml:ro
+    ports:
+      - "10096:10092"
+      - "29092:29092"
+      - "7072:7071"
+
+  broker-3:
+    image: apache/kafka:latest
+    container_name: broker-3
+    depends_on:
+      - controller-1
+      - controller-2
+      - controller-3
+    environment:
+      KAFKA_NODE_ID: 6
+      KAFKA_PROCESS_ROLES: broker
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@controller-1:9093,2@controller-2:9093,3@controller-3:9093
+      KAFKA_LISTENERS: SASL_PLAINTEXT://:10092,PLAINTEXT_HOST://:39092
+      KAFKA_ADVERTISED_LISTENERS: SASL_PLAINTEXT://broker-3:10092,PLAINTEXT_HOST://localhost:39092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:SASL_PLAINTEXT,PLAINTEXT:PLAINTEXT,SASL_PLAINTEXT:SASL_PLAINTEXT,PLAINTEXT_HOST:SASL_PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: SASL_PLAINTEXT
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+      KAFKA_SASL_MECHANISM_CONTROLLER_PROTOCOL: PLAIN
+      # ACL Configuration
+      KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: false
+      KAFKA_SUPER_USERS: User:admin;User:broker
+      KAFKA_OPTS: >
+        -Djava.security.auth.login.config=/etc/kafka/jaas/broker_jaas.conf
+        -javaagent:/opt/jmx/jmx_prometheus_javaagent.jar=7071:/opt/jmx/kafka-metrics.yml
+    volumes:
+      - ./jaas/broker_jaas.conf:/etc/kafka/jaas/broker_jaas.conf:ro
+      - ./client.properties:/etc/kafka/docker/client.properties
+      - ./jmx/jmx_prometheus_javaagent-1.3.0.jar:/opt/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./jmx/kafka-metrics.yml:/opt/jmx/kafka-metrics.yml:ro
+    ports:
+      - "10097:10092"
+      - "39092:39092"
+      - "7073:7071"
+
+  ### ---- Schema Registry ---- ###
+  kafka-schema-registry:
+    image: confluentinc/cp-schema-registry
+    container_name: kafka-schema-registry
+    depends_on:
+      - kafka-init
+    ports:
+      - "8081:8081"
+      - "7077:7077"  # JMX metrics port
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: kafka-schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: SASL_PLAINTEXT://broker-1:10092,SASL_PLAINTEXT://broker-2:10092,SASL_PLAINTEXT://broker-3:10092
+      SCHEMA_REGISTRY_KAFKASTORE_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      SCHEMA_REGISTRY_KAFKASTORE_SASL_MECHANISM: PLAIN
+      SCHEMA_REGISTRY_KAFKASTORE_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="schema-registry" password="schema-secret";'
+      SCHEMA_REGISTRY_DEBUG: "true"
+      # JMX configuration for Prometheus
+      SCHEMA_REGISTRY_OPTS: >
+        -javaagent:/opt/jmx/jmx_prometheus_javaagent.jar=7077:/opt/jmx/schema-registry-metrics.yml
+    volumes:
+      - ./jaas/schema-registry_jaas.conf:/etc/kafka/jaas/schema-registry_jaas.conf:ro
+      - ./jmx/jmx_prometheus_javaagent-1.3.0.jar:/opt/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./jmx/schema-registry-metrics.yml:/opt/jmx/schema-registry-metrics.yml:ro
+    restart: unless-stopped
+
+  ### ---- Init Job ---- ###
+  kafka-init:
+    image: apache/kafka:latest
+    container_name: kafka-init
+    depends_on:
+      - broker-1
+      - broker-2
+      - broker-3
+    volumes:
+      - ./scripts/kafka-init.sh:/usr/local/bin/kafka-init.sh:ro
+      - ./scripts/register-schema.sh:/usr/local/bin/register-schema.sh:ro
+      - ./scripts/kafka-init-run.sh:/usr/local/bin/kafka-init-run.sh:ro
+      - ./scripts/setup-acls.sh:/usr/local/bin/setup-acls.sh:ro
+      - ./scripts/test-connectivity.sh:/usr/local/bin/test-connectivity.sh:ro
+      - ./client.properties:/etc/kafka/docker/client.properties:ro
+      - ./producer.properties:/etc/kafka/docker/producer.properties:ro
+      - ./consumer.properties:/etc/kafka/docker/consumer.properties:ro
+    entrypoint: [ "sh", "/usr/local/bin/kafka-init-run.sh" ]
+    restart: "no"
+
+  kafka-client:
+    image: apache/kafka:latest
+    container_name: kafka-client
+    depends_on:
+      - broker-1
+    volumes:
+      - ./client.properties:/etc/kafka/docker/client.properties:ro
+      - ./producer.properties:/etc/kafka/docker/producer.properties:ro
+      - ./consumer.properties:/etc/kafka/docker/consumer.properties:ro
+    command: ["sleep", "infinity"]
+
+
+
+  ### ---- Kafka Connect ---- ###
+  kafka-connect-distributed:
+    image: confluentinc/cp-kafka-connect
+    container_name: kafka-connect-distributed
+    depends_on:
+      - kafka-schema-registry
+    ports:
+      - "8083:8083"
+      - "7078:7078"  # JMX metrics port
+    environment:
+      CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect-distributed
+      CONNECT_BOOTSTRAP_SERVERS: "broker-1:10092,broker-2:10092,broker-3:10092"
+      CONNECT_GROUP_ID: "connect-cluster"
+      CONNECT_CONFIG_STORAGE_TOPIC: connect-configs
+      CONNECT_OFFSET_STORAGE_TOPIC: connect-offsets
+      CONNECT_STATUS_STORAGE_TOPIC: connect-status
+      CONNECT_KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+      CONNECT_VALUE_CONVERTER: io.confluent.connect.avro.AvroConverter
+      CONNECT_VALUE_CONVERTER_SCHEMA_REGISTRY_URL: http://kafka-schema-registry:8081
+      CONNECT_PLUGIN_PATH: /usr/share/java,/usr/share/confluent-hub-components,/usr/share/custom-plugins
+      CONNECT_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      CONNECT_SASL_MECHANISM: PLAIN
+      CONNECT_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="connect-user" password="connect-secret";'
+      CONNECT_CONSUMER_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      CONNECT_CONSUMER_SASL_MECHANISM: PLAIN
+      CONNECT_CONSUMER_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="connect-user" password="connect-secret";'
+      CONNECT_PRODUCER_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      CONNECT_PRODUCER_SASL_MECHANISM: PLAIN
+      CONNECT_PRODUCER_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="connect-user" password="connect-secret";'
+      # JMX configuration for Prometheus
+      KAFKA_OPTS: "-Djava.security.auth.login.config=/etc/kafka/jaas/connect_jaas.conf -javaagent:/opt/jmx/jmx_prometheus_javaagent.jar=7078:/opt/jmx/connect-metrics.yml"
+    volumes:
+      - ./jaas/connect_jaas.conf:/etc/kafka/jaas/connect_jaas.conf:ro
+      - ./github-connector:/usr/share/custom-plugins/github-connector:ro
+      - ./jmx/jmx_prometheus_javaagent-1.3.0.jar:/opt/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./jmx/connect-metrics.yml:/opt/jmx/connect-metrics.yml:ro
+    restart: unless-stopped
+
+  ### ---- ALERTMANAGER ---- ###
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: alertmanager
+    ports:
+      - "9096:9093"
+    volumes:
+      - "./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"
+      - "alertmanager_data:/alertmanager"
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+      - '--web.external-url=http://localhost:9093'
+      - '--web.route-prefix=/'
+      - '--cluster.listen-address='
+    restart: unless-stopped
+
+  ### ---- PROMETHEUS ---- ###
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - "./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+      - "./prometheus/alert.rules.yml:/etc/prometheus/alert.rules.yml:ro"
+      - "prometheus_data:/prometheus"
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.enable-admin-api'
+    restart: unless-stopped
+    depends_on:
+      - alertmanager
+
+  ### ---- GRAFANA ---- ###
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - "grafana_data:/var/lib/grafana"
+      - "./grafana/provisioning:/etc/grafana/provisioning:ro"
+      - "./grafana/dashboards:/var/lib/grafana/dashboards:ro"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel
+      - GF_PROVISIONING_PATH=/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  ### KMINION
+  kminion:
+    image: redpandadata/kminion:latest
+    container_name: kminion
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      broker-1:
+        condition: service_started
+      broker-2:
+        condition: service_started
+      broker-3:
+        condition: service_started
+    ports:
+      - "8080:8080"
+    environment:
+      CONFIG_FILEPATH: /etc/kminion/config.yaml
+    volumes:
+      - ./kminion/config.yaml:/etc/kminion/config.yaml:ro
+      - ./jaas/kminion_jaas.conf:/etc/kafka/jaas/kminion_jaas.conf:ro
+    restart: unless-stopped
+
+  node_exporter:
+    image: prom/node-exporter:latest
+    container_name: node_exporter
+    ports:
+      - "9100:9100"
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:
+  alertmanager_data:

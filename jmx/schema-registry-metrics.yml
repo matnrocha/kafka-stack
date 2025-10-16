@@ -1,0 +1,49 @@
+---
+startDelaySeconds: 0
+ssl: false
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+
+rules:
+  # Schema Registry specific metrics
+  - pattern: 'io.confluent.kafka.schemaregistry<type=(.+), name=(.+)><>Value'
+    name: schema_registry_$1_$2
+    type: GAUGE
+    labels:
+      type: "$1"
+      name: "$2"
+      
+  - pattern: 'io.confluent.kafka.schemaregistry<type=(.+), name=(.+), subject=(.+)><>Value'
+    name: schema_registry_$1_$2
+    type: GAUGE
+    labels:
+      type: "$1"
+      name: "$2"
+      subject: "$3"
+
+  # Kafka client metrics for Schema Registry
+  - pattern: 'kafka.consumer<type=(.+), client-id=(.+), node-id=(.+)><>(.+)'
+    name: kafka_consumer_$1_$4
+    type: GAUGE
+    labels:
+      client_id: "$2"
+      node_id: "$3"
+
+  - pattern: 'kafka.producer<type=(.+), client-id=(.+), node-id=(.+)><>(.+)'
+    name: kafka_producer_$1_$4
+    type: GAUGE
+    labels:
+      client_id: "$2"
+      node_id: "$3"
+
+  # JVM metrics
+  - pattern: 'java.lang<type=(.+), name=(.+)><>(.+)'
+    name: jvm_$1_$3
+    type: GAUGE
+    labels:
+      name: "$2"
+
+  # Generic fallback
+  - pattern: ".*"
+    name: jmx_$0
+    type: GAUGE

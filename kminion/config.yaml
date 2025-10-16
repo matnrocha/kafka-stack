@@ -1,0 +1,67 @@
+logger:
+  level: debug
+
+kafka:
+  brokers:
+    - broker-1:10092
+    - broker-2:10092
+    - broker-3:10092
+  clientId: "kminion"
+  sasl:
+    enabled: true
+    username: "kminion"
+    password: "kminion-secret"
+    mechanism: "PLAIN"
+
+minion:
+  # Configuração de tópicos
+  topics:
+    enabled: true
+    granularity: topic
+    allowedTopics: [".*"]
+    ignoredTopics:
+      - "__consumer_offsets"
+      - "__transaction_state"
+      - "_schemas"
+      - "connect-configs"
+      - "connect-offsets"
+      - "connect-status"
+  
+  # Configuração de consumer groups
+  consumerGroups:
+    enabled: true
+    scrapeMode: adminApi
+    granularity: topic
+    allowedGroups: [".*"]
+    ignoredGroups:
+      - "__.*"
+      - "connect-.*"
+  
+  # Configuração de log directories
+  logDirs:
+    enabled: true
+  
+  # Configuração End-to-End melhorada
+  endToEnd:
+    enabled: true
+    probeInterval: 30s
+    topicManagement:
+      enabled: true
+      name: "__kminion_end_to_end"
+      reconciliationInterval: 10m
+      replicationFactor: 3
+      partitionsPerBroker: 1
+    producer:
+      ackSla: 10s
+      requiredAcks: all
+    consumer:
+      groupIdPrefix: "kminion-e2e"
+      deleteStaleConsumerGroups: false
+      roundtripSla: 60s
+      commitSla: 20s
+
+# Configuração do exportador Prometheus
+exporter:
+  namespace: "kminion"
+  host: "0.0.0.0"
+  port: 8080

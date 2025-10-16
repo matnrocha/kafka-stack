@@ -1,0 +1,53 @@
+---
+startDelaySeconds: 0
+ssl: false
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+
+rules:
+  # Kafka Connect specific metrics
+  - pattern: 'kafka.connect<type=(.+), client-id=(.+), node-id=(.+)><>(.+)'
+    name: kafka_connect_$1_$4
+    type: GAUGE
+    labels:
+      client_id: "$2"
+      node_id: "$3"
+
+  - pattern: 'kafka.connect<type=(.+), connector=(.+), task=(.+)><>(.+)'
+    name: kafka_connect_$1_$4
+    type: GAUGE
+    labels:
+      connector: "$2"
+      task: "$3"
+
+  - pattern: 'kafka.connect<type=(.+), connector=(.+)><>(.+)'
+    name: kafka_connect_$1_$3
+    type: GAUGE
+    labels:
+      connector: "$2"
+
+  # Consumer metrics
+  - pattern: 'kafka.consumer<type=(.+), client-id=(.+)><>(.+)'
+    name: kafka_consumer_$1_$3
+    type: GAUGE
+    labels:
+      client_id: "$2"
+
+  # Producer metrics  
+  - pattern: 'kafka.producer<type=(.+), client-id=(.+)><>(.+)'
+    name: kafka_producer_$1_$3
+    type: GAUGE
+    labels:
+      client_id: "$2"
+
+  # JVM metrics
+  - pattern: 'java.lang<type=(.+), name=(.+)><>(.+)'
+    name: jvm_$1_$3
+    type: GAUGE
+    labels:
+      name: "$2"
+
+  # Generic fallback
+  - pattern: ".*"
+    name: jmx_$0
+    type: GAUGE

@@ -1,0 +1,66 @@
+# alertmanager/alertmanager.yml
+global:
+  resolve_timeout: 5m
+
+# Definindo intervalos de tempo
+time_intervals:
+  - name: 'business-hours'
+    time_intervals:
+      - times:
+          - start_time: '09:00'
+            end_time: '12:00'
+          - start_time: '13:00' 
+            end_time: '17:00'
+        weekdays: ['monday:friday']
+
+  - name: 'lunch-break'
+    time_intervals:
+      - times:
+          - start_time: '12:00'
+            end_time: '13:00'
+        weekdays: ['monday:friday']
+
+route:
+  group_by: ['alertname', 'cluster', 'service']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 1h
+  receiver: 'default'
+  routes:
+    # Rota para alertas críticos (sem restrições de horário para teste)
+    - match:
+        severity: critical
+      receiver: 'webhook-api'
+      # active_time_intervals: ['business-hours']
+      # mute_time_intervals: ['lunch-break']
+    
+    # Rota para outros alertas (opcional - remove se não quiser)
+    - match:
+        severity: warning
+      receiver: 'webhook-api-low-priority'
+      active_time_intervals: ['business-hours']
+      mute_time_intervals: ['lunch-break']
+
+receivers:
+  # Receiver padrão (não faz nada)
+  - name: 'default'
+  
+  # Webhook para alertas críticos
+  - name: 'webhook-api'
+    webhook_configs:
+      - url: 'http://192.168.1.82:8080/mail'
+        send_resolved: true
+  
+  # Webhook para alertas de menor prioridade (opcional)
+  - name: 'webhook-api-low-priority'
+    webhook_configs:
+      - url: 'http://192.168.1.82:8080/mail'
+        send_resolved: true
+
+inhibit_rules:
+  # Inibe alertas de warning quando há um crítico do mesmo tipo
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'instance']
